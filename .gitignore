@@ -494,3 +494,6 @@ tags
 
 # Real Phoenix Point saves (never commit player campaigns)
 *.zsav
+
+# Committed, PII-vetted acceptance fixture (overrides the *.zsav ignore above)
+!src/PhoenixPointSaveKit.Tests/Fixtures/real-geoscape.zsav
