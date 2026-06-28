@@ -1,0 +1,25 @@
+
+Microsoft Visual Studio Solution File, Format Version 12.00
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoenixPointSaveKit", "PhoenixPointSaveKit\PhoenixPointSaveKit.csproj", "{4F1315AB-11F7-4D63-9E0A-0000A1B2C3D4}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "PhoenixPointSaveKit.Tests", "PhoenixPointSaveKit.Tests\PhoenixPointSaveKit.Tests.csproj", "{B763351B-DBDA-4051-9297-0000E3961681}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{4F1315AB-11F7-4D63-9E0A-0000A1B2C3D4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{4F1315AB-11F7-4D63-9E0A-0000A1B2C3D4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{4F1315AB-11F7-4D63-9E0A-0000A1B2C3D4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{4F1315AB-11F7-4D63-9E0A-0000A1B2C3D4}.Release|Any CPU.Build.0 = Release|Any CPU
+		{B763351B-DBDA-4051-9297-0000E3961681}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{B763351B-DBDA-4051-9297-0000E3961681}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{B763351B-DBDA-4051-9297-0000E3961681}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{B763351B-DBDA-4051-9297-0000E3961681}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal
