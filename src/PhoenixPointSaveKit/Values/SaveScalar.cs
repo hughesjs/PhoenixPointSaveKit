@@ -8,6 +8,9 @@ namespace PhoenixPointSaveKit.Values;
 /// <remarks>
 /// The on-disk little-endian bytes are preserved verbatim in <see cref="Raw"/> so that a parse/serialize
 /// round-trip is byte-exact. Use the <c>As*</c> accessors to read the value and the static factories to create one.
+/// The <c>As*</c> accessors and <see cref="BoxedValue"/> throw <see cref="InvalidOperationException"/> if the
+/// scalar's <see cref="Kind"/> does not match the requested type. <see cref="Raw"/> is exposed by reference and
+/// not defensively copied; treat its contents as read-only to preserve round-trip fidelity.
 /// </remarks>
 public sealed class SaveScalar : SaveValue
 {
@@ -16,6 +19,8 @@ public sealed class SaveScalar : SaveValue
     /// <summary>Creates a scalar from its wire kind and little-endian payload bytes.</summary>
     /// <param name="kind">The scalar kind. Must be one of the fixed-width numeric/boolean kinds.</param>
     /// <param name="raw">The little-endian payload, whose length must match <paramref name="kind"/>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="raw"/> is <c>null</c>.</exception>
+    /// <exception cref="ArgumentException"><paramref name="kind"/> is not a fixed-width scalar, or <paramref name="raw"/> has the wrong length for it.</exception>
     public SaveScalar(SaveValueKind kind, byte[] raw)
     {
         if (raw is null)

@@ -1,3 +1,5 @@
+using System;
+using System.IO;
 using PhoenixPointSaveKit.Internal;
 using PhoenixPointSaveKit.Tests.TestHelpers;
 using PhoenixPointSaveKit.Values;
@@ -64,5 +66,44 @@ public sealed class SaveFileTests
         save.Keys.Count.ShouldBe(keysBefore + 1);
         SaveFile reloaded = SaveFile.FromDecompressed(save.ToDecompressedBytes());
         reloaded.Root["Difficulty"].ShouldBeOfType<SaveScalar>().AsInt().ShouldBe(3);
+    }
+
+    [Fact]
+    public void FileRoundTrip_ViaLoadAndSavePaths()
+    {
+        byte[] decompressed = SampleDecompressed();
+        string path = Path.Combine(Path.GetTempPath(), $"ppsk-{Guid.NewGuid():N}.zsav");
+        try
+        {
+            SaveFile.FromDecompressed(decompressed).Save(path);
+            SaveFile.Load(path).ToDecompressedBytes().ShouldBe(decompressed);
+        }
+        finally
+        {
+            File.Delete(path);
+        }
+    }
+
+    [Fact]
+    public void StreamRoundTrip_ViaLoadAndSaveStreams()
+    {
+        byte[] decompressed = SampleDecompressed();
+
+        using MemoryStream compressed = new();
+        SaveFile.FromDecompressed(decompressed).Save(compressed);
+        compressed.Position = 0;
+
+        SaveFile.Load(compressed).ToDecompressedBytes().ShouldBe(decompressed);
+    }
+
+    [Fact]
+    public void NullArguments_Throw()
+    {
+        Should.Throw<ArgumentNullException>(() => SaveFile.Load((Stream)null!));
+        Should.Throw<ArgumentNullException>(() => SaveFile.FromCompressed(null!));
+        Should.Throw<ArgumentNullException>(() => SaveFile.FromDecompressed(null!));
+
+        SaveFile save = SaveFile.FromDecompressed(SampleDecompressed());
+        Should.Throw<ArgumentNullException>(() => save.Save((Stream)null!));
     }
 }

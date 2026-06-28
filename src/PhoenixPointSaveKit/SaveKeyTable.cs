@@ -22,7 +22,12 @@ public sealed class SaveKeyTable
         _index = [];
     }
 
-    /// <summary>Creates a key table from an ordered list of names.</summary>
+    /// <summary>Creates a key table from an ordered list of names, preserved verbatim.</summary>
+    /// <remarks>
+    /// The sequence is kept exactly as given — including any duplicates — so a table loaded from a save
+    /// round-trips byte-for-byte. Name lookups (<see cref="Id"/>, <see cref="GetOrAdd"/>) resolve a duplicated
+    /// name to its first occurrence.
+    /// </remarks>
     /// <param name="names">The names, in index order.</param>
     public SaveKeyTable(IEnumerable<string> names)
     {
@@ -30,7 +35,17 @@ public sealed class SaveKeyTable
         _index = [];
         foreach (string name in names)
         {
-            GetOrAdd(name);
+            if (name is null)
+            {
+                throw new ArgumentException("Key table names must not be null.", nameof(names));
+            }
+
+            if (!_index.ContainsKey(name))
+            {
+                _index[name] = _names.Count;
+            }
+
+            _names.Add(name);
         }
     }
 

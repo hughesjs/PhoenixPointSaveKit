@@ -9,7 +9,10 @@ namespace PhoenixPointSaveKit.Values;
 /// </remarks>
 public enum SaveValueKind : byte
 {
-    /// <summary>Reserved invalid marker (tag 0); never produced by the reader.</summary>
+    /// <summary>
+    /// Reserved invalid marker (tag 0). Never produced by the reader and never the <see cref="SaveValue.Kind"/>
+    /// of a constructed node; it exists only so this enum mirrors the on-disk tag catalogue exactly.
+    /// </summary>
     Invalid = 0,
     /// <summary>An absent value (a serialized <c>null</c>).</summary>
     Empty = 1,

@@ -96,10 +96,23 @@ public sealed class SaveFile
     }
 
     /// <summary>Serializes and gzip-compresses the save to a <c>.zsav</c> byte array.</summary>
+    /// <remarks>
+    /// The compressed bytes are not guaranteed to equal the original file's bytes — gzip output depends on the
+    /// compressor — so do not compare compressed files to detect a no-op edit. Only the decompressed payload
+    /// (<see cref="ToDecompressedBytes"/>) round-trips exactly.
+    /// </remarks>
     public byte[] ToCompressedBytes() => Compress(ToDecompressedBytes());
 
     /// <summary>Serializes the save to its decompressed <c>BinStream</c> byte array.</summary>
+    /// <exception cref="InvalidDataException">A key reference points outside the key table (see <see cref="Validate"/>).</exception>
     public byte[] ToDecompressedBytes() => SaveBinaryWriter.Write(Root, Keys.Names);
+
+    /// <summary>
+    /// Checks referential integrity: throws if any member key or <see cref="Values.SaveStringRef"/> value points
+    /// outside the key table. <see cref="ToDecompressedBytes"/> runs the same check before serializing.
+    /// </summary>
+    /// <exception cref="InvalidDataException">A key id is outside the key table.</exception>
+    public void Validate() => SaveBinaryWriter.ValidateKeyIds(Root, Keys.Count);
 
     private static void AttachKeyTable(SaveValue value, SaveKeyTable table)
     {

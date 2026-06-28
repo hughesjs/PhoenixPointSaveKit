@@ -21,14 +21,16 @@ public sealed class SaveObject : SaveValue
     public List<SaveMember> Members { get; } = [];
 
     /// <summary>
-    /// Gets or sets the key table used to resolve member names. Set automatically for objects read from a save.
+    /// Gets the key table used to resolve member names. Attached automatically for objects read from a save
+    /// (the setter is internal, so only the loader can attach a table — this prevents a mismatched one).
     /// </summary>
-    public SaveKeyTable? KeyTable { get; set; }
+    public SaveKeyTable? KeyTable { get; internal set; }
 
     /// <summary>Gets the value of the first member with the given name.</summary>
     /// <param name="name">The member name.</param>
     /// <returns>The member value.</returns>
     /// <exception cref="KeyNotFoundException">No member with that name exists.</exception>
+    /// <exception cref="InvalidOperationException">No key table is attached to this object.</exception>
     public SaveValue this[string name] =>
         TryGet(name, out SaveValue? value) ? value! : throw new KeyNotFoundException($"No member named '{name}'.");
 
@@ -36,6 +38,7 @@ public sealed class SaveObject : SaveValue
     /// <param name="name">The member name.</param>
     /// <param name="value">The resolved value, if found.</param>
     /// <returns><c>true</c> if a member was found; otherwise <c>false</c>.</returns>
+    /// <exception cref="InvalidOperationException">No key table is attached to this object.</exception>
     public bool TryGet(string name, out SaveValue? value)
     {
         SaveKeyTable table = RequireKeyTable();
@@ -54,9 +57,11 @@ public sealed class SaveObject : SaveValue
 
     /// <summary>Gets the value of the first member with the given name, or <c>null</c> if absent.</summary>
     /// <param name="name">The member name.</param>
+    /// <exception cref="InvalidOperationException">No key table is attached to this object.</exception>
     public SaveValue? GetOrNull(string name) => TryGet(name, out SaveValue? value) ? value : null;
 
     /// <summary>Gets the member names in order.</summary>
+    /// <exception cref="InvalidOperationException">No key table is attached to this object.</exception>
     public IEnumerable<string> MemberNames
     {
         get
@@ -70,7 +75,9 @@ public sealed class SaveObject : SaveValue
     /// Sets a member by name, replacing the first existing member of that name or appending a new one.
     /// </summary>
     /// <param name="name">The member name. Added to the key table if not already present.</param>
-    /// <param name="value">The value to set.</param>
+    /// <param name="value">The value to set. Must not be <c>null</c>.</param>
+    /// <exception cref="ArgumentNullException"><paramref name="value"/> is <c>null</c>.</exception>
+    /// <exception cref="InvalidOperationException">No key table is attached to this object.</exception>
     public void Set(string name, SaveValue value)
     {
         if (value is null)

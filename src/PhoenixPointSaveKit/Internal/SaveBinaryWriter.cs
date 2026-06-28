@@ -13,6 +13,10 @@ internal static class SaveBinaryWriter
 {
     public static byte[] Write(SaveValue root, IReadOnlyList<string> keyNames)
     {
+        // Fail loudly before producing bytes if any key reference dangles, rather than emitting a file whose
+        // key references point nowhere — that would be a silently corrupt save.
+        ValidateKeyIds(root, keyNames.Count);
+
         using MemoryStream stream = new();
         using BinaryWriter writer = new(stream, new UTF8Encoding(false), leaveOpen: true);
 
@@ -22,6 +26,46 @@ internal static class SaveBinaryWriter
 
         writer.Flush();
         return stream.ToArray();
+    }
+
+    /// <summary>
+    /// Walks the tree and throws if any <see cref="SaveStringRef"/> value or member key references a key id
+    /// outside <c>[0, keyCount)</c>.
+    /// </summary>
+    public static void ValidateKeyIds(SaveValue value, int keyCount)
+    {
+        switch (value)
+        {
+            case SaveStringRef stringRef:
+                EnsureKeyIdInRange(stringRef.KeyId, keyCount);
+                break;
+
+            case SaveArray array:
+                foreach (SaveValue item in array.Items)
+                {
+                    ValidateKeyIds(item, keyCount);
+                }
+
+                break;
+
+            case SaveObject obj:
+                foreach (SaveMember member in obj.Members)
+                {
+                    EnsureKeyIdInRange(member.KeyId, keyCount);
+                    ValidateKeyIds(member.Value, keyCount);
+                }
+
+                break;
+        }
+    }
+
+    private static void EnsureKeyIdInRange(int keyId, int keyCount)
+    {
+        if (keyId < 0 || keyId >= keyCount)
+        {
+            throw new InvalidDataException(
+                $"Key id {keyId} is outside the key table (count {keyCount}); the save would have a dangling key reference.");
+        }
     }
 
     private static void WriteKeyTable(BinaryWriter writer, IReadOnlyList<string> keyNames)
@@ -41,6 +85,10 @@ internal static class SaveBinaryWriter
     {
         switch (value)
         {
+            case null:
+                throw new InvalidOperationException(
+                    "Encountered a null value while serializing; use SaveEmpty.Instance to represent an absent value.");
+
             case SaveEmpty:
                 writer.Write((byte)SaveValueKind.Empty);
                 break;

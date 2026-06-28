@@ -13,6 +13,12 @@ internal static class SaveBinaryReader
 {
     public static (SaveValue Root, IReadOnlyList<string> Keys) Read(byte[] decompressed)
     {
+        if (decompressed.Length < sizeof(uint))
+        {
+            throw new InvalidDataException(
+                $"Stream is too small to be a Phoenix Point save ({decompressed.Length} bytes; need at least a 4-byte header).");
+        }
+
         using MemoryStream stream = new(decompressed, writable: false);
         using BinaryReader reader = new(stream, new UTF8Encoding(false), leaveOpen: false);
 
@@ -48,6 +54,7 @@ internal static class SaveBinaryReader
 
     private static SaveValue ReadValue(BinaryReader reader)
     {
+        long tagOffset = reader.BaseStream.Position;
         SaveValueKind kind = (SaveValueKind)reader.ReadByte();
         switch (kind)
         {
@@ -66,14 +73,13 @@ internal static class SaveBinaryReader
             case SaveValueKind.ULong:
             case SaveValueKind.Float:
             case SaveValueKind.Double:
-                return new SaveScalar(kind, reader.ReadBytes(SaveScalar.WidthOf(kind)));
+                return ReadScalar(reader, kind);
 
             case SaveValueKind.StringRef:
                 return new SaveStringRef(reader.ReadInt32());
 
             case SaveValueKind.String:
-                _ = reader.ReadInt32(); // size; the string self-delimits via its own length prefix
-                return new SaveString(reader.ReadString());
+                return ReadString(reader);
 
             case SaveValueKind.Array:
                 return ReadArray(reader);
@@ -82,8 +88,33 @@ internal static class SaveBinaryReader
                 return ReadObject(reader);
 
             default:
-                throw new InvalidDataException($"Unknown value tag {(byte)kind} at offset {reader.BaseStream.Position - 1}.");
+                throw new InvalidDataException($"Unknown value tag {(byte)kind} at offset {tagOffset}.");
         }
+    }
+
+    private static SaveScalar ReadScalar(BinaryReader reader, SaveValueKind kind)
+    {
+        int width = SaveScalar.WidthOf(kind);
+        // BinaryReader.ReadBytes returns a short array at end-of-stream rather than throwing, so check explicitly.
+        byte[] raw = reader.ReadBytes(width);
+        if (raw.Length != width)
+        {
+            throw new EndOfStreamException(
+                $"Truncated {kind} value at offset {reader.BaseStream.Position - raw.Length}: expected {width} bytes, got {raw.Length}.");
+        }
+
+        return new SaveScalar(kind, raw);
+    }
+
+    private static SaveString ReadString(BinaryReader reader)
+    {
+        // The size field and the string's own length prefix are redundant; validate they agree so any value we
+        // cannot reproduce byte-for-byte (corruption, padding, a non-.NET encoding) fails loudly instead of
+        // round-tripping to different bytes — the same guard arrays and objects get via EnsureExactEnd.
+        long end = BodyEnd(reader);
+        string value = reader.ReadString();
+        EnsureExactEnd(reader, end, SaveValueKind.String);
+        return new SaveString(value);
     }
 
     private static SaveArray ReadArray(BinaryReader reader)
@@ -124,6 +155,12 @@ internal static class SaveBinaryReader
     {
         long sizeFieldStart = reader.BaseStream.Position;
         int size = reader.ReadInt32();
+        if (size < sizeof(int) || sizeFieldStart + size > reader.BaseStream.Length)
+        {
+            throw new InvalidDataException(
+                $"Invalid size {size} at offset {sizeFieldStart} (stream length {reader.BaseStream.Length}).");
+        }
+
         return sizeFieldStart + size;
     }
 
@@ -132,7 +169,7 @@ internal static class SaveBinaryReader
         if (reader.BaseStream.Position != expectedEnd)
         {
             throw new InvalidDataException(
-                $"{kind} overran its declared size: position {reader.BaseStream.Position}, expected {expectedEnd}.");
+                $"{kind} did not fill its declared size: position {reader.BaseStream.Position}, expected {expectedEnd}.");
         }
     }
 }
