@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.IO.Compression;
 using PhoenixPointSaveKit.Internal;
@@ -67,7 +68,7 @@ public sealed class SaveFile
             throw new ArgumentNullException(nameof(decompressed));
         }
 
-        (SaveValue root, System.Collections.Generic.IReadOnlyList<string> keys) = SaveBinaryReader.Read(decompressed);
+        (SaveValue root, IReadOnlyList<string> keys) = SaveBinaryReader.Read(decompressed);
         if (root is not SaveObject rootObject)
         {
             throw new InvalidDataException($"Save root was {root.Kind}, expected an object.");
