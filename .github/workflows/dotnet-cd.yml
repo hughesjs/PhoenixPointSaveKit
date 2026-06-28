@@ -10,7 +10,6 @@ on:
 permissions:
   contents: write
   packages: write
-  id-token: write
 
 jobs:
 
@@ -71,25 +70,3 @@ jobs:
         dotnet-version: 10.0.x
     - name: Push Package to GitHub
       run: dotnet nuget push --api-key ${{secrets.GITHUB_TOKEN}} --source "https://nuget.pkg.github.com/hughesjs/index.json" *.nupkg
-
-
-  nuget-publish:
-    needs: semantic-release
-    name: Publish to Nuget
-    runs-on: ubuntu-latest
-    steps:
-    - name: Download built project
-      uses: actions/download-artifact@v7
-      with:
-        name: PackedLib
-    - name: Setup .NET
-      uses: actions/setup-dotnet@v5
-      with:
-        dotnet-version: 10.0.x
-    - name: NuGet login (OIDC → temp API key)
-      uses: NuGet/login@v1
-      id: login
-      with:
-        user: ${{ secrets.NUGET_USER }}
-    - name: Push Package to Nuget
-      run: dotnet nuget push --api-key ${{ steps.login.outputs.NUGET_API_KEY }} --source "https://api.nuget.org/v3/index.json" --skip-duplicate *.nupkg

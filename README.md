@@ -12,7 +12,11 @@ Phoenix Point has no public save editor. Saves are a gzip-compressed, custom bin
 
 ## Installing
 
+Released builds are published to **GitHub Packages** (the `hughesjs` feed) rather than nuget.org while the project is this niche. Add the feed, then reference the package:
+
 ```bash
+dotnet nuget add source "https://nuget.pkg.github.com/hughesjs/index.json" \
+  --name hughesjs --username <your-github-user> --password <a-github-PAT-with-read:packages>
 dotnet add package PhoenixPointSaveKit
 ```
 
