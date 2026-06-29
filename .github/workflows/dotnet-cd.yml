@@ -17,7 +17,7 @@ jobs:
     name: Test Project
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6
+    - uses: actions/checkout@v7
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
       with:
@@ -30,7 +30,7 @@ jobs:
     name: Create a Package Release
     runs-on: ubuntu-latest
     steps:
-    - uses: actions/checkout@v6 # Need the full commit history for conventional commit
+    - uses: actions/checkout@v7 # Need the full commit history for conventional commit
     - name: Setup .NET
       uses: actions/setup-dotnet@v5
       with:
@@ -49,7 +49,7 @@ jobs:
     - name: Create Nuget Package
       run: dotnet build -c Release ./src/PhoenixPointSaveKit/PhoenixPointSaveKit.csproj && dotnet pack -c Release -p:PackageVersion=${{ steps.tag_version.outputs.new_version }} -o . ./src/PhoenixPointSaveKit/PhoenixPointSaveKit.csproj
     - name: Upload Package for Publishing
-      uses: actions/upload-artifact@v6
+      uses: actions/upload-artifact@v7
       with:
         name: PackedLib
         path: ./*.nupkg
@@ -61,7 +61,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
     - name: Download built project
-      uses: actions/download-artifact@v7
+      uses: actions/download-artifact@v8
       with:
         name: PackedLib
     - name: Setup .NET
